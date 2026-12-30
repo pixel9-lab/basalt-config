@@ -1,0 +1,771 @@
+// BASALT MASTER CONFIG  |  Five models, one server  |  Hermes Agent
+// Linux x64  /  one RTX 5070 Ti 16 GB (Blackwell sm_120)  /  32 GB RAM  /  NVMe SSD
+//
+// START HERE
+// Use this file as it is. Basalt reads the comments. No setup edits are needed
+// if the models folder is beside this file and contains all five files listed in [4].
+// If any listed file is missing, Basalt will not start.
+//
+// QUICK CONNECTION CARD  |  Same Linux computer only
+//   Hermes base URL    http://127.0.0.1:1919/v1
+//   Hermes models      qwen4-35b  |  gemma4-26b-a4b  |  qwen4-35b-unbound
+//                      inkling-2-mini  |  muse-glimmer-30b-unbound
+//                      (each request picks one; one is loaded at a time)
+//   Browser page       http://127.0.0.1:1919/
+//   Context limit      131072 tokens, including the reply
+//   KV cache           set per model   |   One GPU   |   Expert placement automatic
+//   Tail Skip          OFF    |   Route Prior OFF   |   Relaxed Drafting OFF
+//   Last line above describes the supplied file, not live server status.
+//
+// FAST FIND: search for [3F] followed by a colon to find Tail Skip.
+// New to tuning? Run the unchanged file first. See [7] for a reversible test.
+//
+// Use Ctrl+F with regular expressions turned off. Search for a code from
+// this index followed by a colon to jump straight to its heading.
+//   [1A] Hermes and port 1919                 [1B] Web access, queue and logs
+//   [1C] Startup and media permissions        [1D] Output and tool controls
+//   [1E] Advanced word sampling               [1F] Optional cost accounting
+//   [2A] Experts and tool calls                [2B] Reasoning and memory limits
+//   [3A] Model file, name and GPU              [3B] Context and memory use
+//   [3C] Gaming, sleep and load protection     [3D] Sampling, thinking and images
+//   [3E] Reply length (last active line)      [3F] Tail Skip and lossy options
+//   [3G] Expert placement                     [3H] Adaptive expert swapping
+//   [3I] CPU, prefill and NVMe reads          [3J] Speculative decoding
+//   [3K] KV streaming and GPU sharing         [3L] Prompt checkpoints
+//   [3M] Conversation parking in RAM          [3N] Conversation parking on disk
+//   [3O] Thinking, language and vision        [3P] Diagnostics and profiling
+//   [3Q] Special-purpose settings             [3R] Gemma 4
+//   [3S] Qwen4 Unbound                        [3T] Inkling 2 Mini
+//   [3U] Muse Glimmer Unbound                 [4]  Check and start
+//   [5]  Test without Hermes                  [6]  Fix common problems
+//   [7]  Tail Skip comparison and rollback    [8]  Scope and official references
+//
+// HOW TO EDIT
+// Save a backup under a different name. Change one setting, then follow [4].
+// Only uncomment a complete setting line: a quoted key, colon, value and comma.
+// A commented line means no override here. Basalt may already enable the
+// feature automatically. Example numbers are not measured recommendations.
+// Some options need a companion setting or a file. Never enable everything.
+// Command line wins over config; a model value wins over an engine default.
+// If this file came from Downloads, check your launcher uses THIS copy.
+// First practice edit: set "open" to false in [1B] to skip the browser tab.
+// This changes neither the server port nor the ability to connect from Hermes.
+// A line starting with // is a note or an inactive example. Do not remove
+// the notes. To enable an example, remove only its first // and the space.
+// In [1B] set "request-lines" to false to hide per-request summaries.
+// Keep the comma. To undo, put // back. Every optional line is deliberately
+// placed before an active setting so you never need to move a comma.
+// For active settings, edit just the value after the colon. Keep text in
+// double quotes. Use true or false without quotes. For whole numbers use
+// digits only, such as 131072, not 128K or 131,072. Leave braces and brackets alone.
+// If your editor flags the comments, choose JSON with Comments (JSONC) mode.
+// Keep the filename basalt_config.json. Do not put passwords or keys here.
+//
+// RAM = system memory. VRAM = memory on the graphics card. 1024 MiB = 1 GiB.
+// A token is a piece of text. A request is one job Hermes sends to Basalt.
+{
+  "version": 2,
+
+  // ========================================================================
+  // SERVER  |  How programs reach Basalt
+  // ========================================================================
+  "server": {
+    // [1A]: Connect Hermes
+    // In Hermes choose an OpenAI-compatible connection:
+    // Base URL: http://127.0.0.1:1919/v1     Model: any name on the card above
+    // This address accepts connections only from this computer. Keep it local.
+    "host": "127.0.0.1",
+
+    // REQUIRED: keep 1919. Do not add --port to your startup command:
+    // command-line settings take priority over this file.
+    "port": 1919,
+
+    // [1B]: Optional server settings
+    // Leave these at their defaults for local Hermes use unless needed.
+
+    // Leave this OFF. Only enable it to move the browser page, not the API.
+    // "web-port": 1920,
+    // Accept another name for this computer. This does not open network access.
+    // "allowed-host": ["my-box.local"],
+    // Let a trusted browser app at this exact address call the API. Hermes does not need it.
+    // "cors-origin": ["http://localhost:3000"],
+
+    // Reject requests larger than 256 MiB (the default) with HTTP 413.
+    // "max-payload-mib": 256,
+    // Allow eight jobs to wait for their model. Further jobs get HTTP 429 (busy).
+    // "max-queue": 8,
+    // Stop waiting after 600 seconds (10 minutes) and return HTTP 503.
+    // "queue-timeout": 600,
+
+    // Only for multiple models on Linux: allow up to 8 GiB of RAM for parked models.
+    // "model-cache-mib": 8192,
+    // Load at most one model at once. One GPU cannot host two loaded Basalt models.
+    // "max-loaded-models": 1,
+
+    // Log raw model text for troubleshooting. It can contain private information.
+    // "debug": true,
+    // Print a short summary of each request in the terminal.
+    "request-lines": true,
+    // Disable saving usage totals across restarts. Normally saved beside this file.
+    // "totals-file": "off",
+
+    // [1C]: Startup, sessions and media access
+    // Start without loading Qwen. The first request then pays the loading cost.
+    // Useful if you start the server before deciding whether to run ComfyUI.
+    // "lazy": true,
+    // Return HTTP 503 while loading instead of 200 with loaded:false.
+    // "health-loading": 503,
+    // Bind the separate web page here. Requires web-port in [1B].
+    // "web-host": "127.0.0.1",
+    // Prefer this header for conversation identity. Only use if your client sends it.
+    // "session-headers": "X-Session-Id",
+    // Treat local image requests like remote ones; can restrict local file input.
+    // "image-remote-only": true,
+    // Remote media allowlists are unnecessary on this loopback-only server.
+    // If remote rules apply, restrict access to a dedicated folder or trusted host.
+    // Replace these example values before use. Never allow your whole home folder.
+    // "image-dir": ["/home/Architect/AI/Basalt/shared-images"],
+    // "image-url-host": ["images.example.org"],
+
+    // [1D]: Optional output controls for all clients
+    // Allow clients to supply their own text-generation grammar. Hermes tools
+    // already use grammar in [2A]; no need to enable this for normal tool calls.
+    // "gbnf-grammar": "on",
+    // Override temperature only during thinking, if supported by the pack.
+    // "thinking-temperature": 0.8,
+    // Force a tool call if a supported model reopens thinking before answering.
+    // This changes behaviour. Leave off for agents that can take real actions.
+    // "force-call-on-reopen": true,
+
+    // [1E]: Advanced samplers | experiments, not speed settings
+    // Sampling chooses words, not experts. For the examples below enable
+    // more-samplers AND use top-k 1..64 in [3D]. Check what Hermes sends too.
+    // Test one family at a time. Values are examples, NOT an optimized recipe.
+    // "more-samplers": "on",
+    // Tail-free sampling drops unlikely word choices. NOT Tail Skip; see [3F].
+    // "tfs": 0.95,
+    // Keep words whose surprise is typical for the current prediction.
+    // "typical": 0.95,
+    // Filter weak candidates relative to the most likely token.
+    // "top-a": 0.1,
+    // XTC can sometimes exclude obvious words. Use the following pair together.
+    // The first is a probability cutoff; the second is the chance of applying it.
+    // "xtc-threshold": 0.1,
+    // "xtc-probability": 0.2,
+    // Dynamic temperature varies randomness with uncertainty. Use the three as
+    // a set: lower limit, upper limit and curve exponent (1 = linear response).
+    // "dynatemp-min": 0.6,
+    // "dynatemp-max": 1.0,
+    // "dynatemp-exponent": 1.0,
+    // Smoothing reshapes candidate scores. Factor 0 is off. Curve sets the shape.
+    // "smoothing-factor": 0.1,
+    // "smoothing-curve": 1.0,
+
+    // [1F]: Optional accounting | display only
+    // These are prices per million tokens in USD, not electricity measurements.
+    // Local use needs no prices. Setting zero is not an estimate of running cost.
+    // "cost-in": 0,
+    // "cost-out": 0,
+    // "cost-cache-write": 0,
+    // "cost-cache-hit": 0,
+    // One-time reset: moves old totals aside. Remove again after a single start.
+    // "totals-reset": true,
+
+    // Open the browser page when ready. Set to false to start without opening a tab.
+    "open": true
+  },
+
+  // ========================================================================
+  // ENGINE  |  Defaults shared by models unless a model sets its own value
+  // ========================================================================
+  "engine": {
+    // [2A]: Experts and tool calls
+    // Experts are parts of Qwen that it selects as it writes each token.
+    // Keep the ones that do not fit in 16 GB of VRAM in system RAM when possible.
+    // If RAM runs short, Basalt can read them through the model file instead.
+    "resident-experts": true,
+
+    // Make tool calls and structured replies follow the format Hermes requests.
+    // This checks the shape of the data, not whether Qwen chose the right tool.
+    "grammar": true,
+
+    // [2B]: Optional defaults for this and future models
+    // Apply reply fitting to other models too. Qwen already sets this in [3E].
+    // "fit-max-tokens": true,
+
+    // Fully unload after 1 hour idle, even if sleep at 30 minutes succeeded or failed.
+    // The next request reloads from storage. In-memory conversations may be lost.
+    "idle-unload": 3600,
+
+    // Ask for more deliberate reasoning when Hermes leaves the choice to Basalt.
+    // "reasoning-effort": "high",
+    // Give thinking a budget of 8192 tokens unless the request sets its own.
+    // "reasoning-budget-tokens": 8192,
+
+    // Leave 3 GiB of RAM for Linux and other apps instead of the usual 2 GiB.
+    // "ram-reserve-mib": 3072,
+    // Leave 1 GiB of GPU working space. More space means fewer experts on the card.
+    // "vram-reserve-mib": 1024,
+
+    // Read Qwen's large table of token sequences from the NVMe drive as needed.
+    // This leaves more of your 32 GB of RAM available for experts and Linux.
+    "ple-io": "direct"
+  },
+
+  // ========================================================================
+  // MODELS  |  Settings for this particular Qwen pack
+  // ========================================================================
+  "models": [
+    {
+      // [3A]: Model file, name and GPU
+      // This path starts at the folder containing basalt_config.json, not the
+      // folder you launch Basalt from. Linux filenames are case-sensitive.
+      // This is the NVFP4 pack, not the smaller STQ edition.
+      "model": "models/Qwen4-35B-A3B-NVFP4.basalt",
+
+      // Hermes uses this short name, not the filename. Change it in both places.
+      "alias": "qwen4-35b",
+
+      // The first card is numbered 0. This selects your single RTX 5070 Ti.
+      "gpu": "0",
+
+      // [3B]: Context and memory use
+      // The KV cache stores information about earlier tokens so Qwen can reuse it.
+      // Keep int8 for this 16 GB setup. It uses about half the cache memory of
+      // fp16, leaving room for experts. It does not change the NVFP4 model file.
+      "kv": "int8",
+
+      // 128K tokens total for instructions, chat history, tools, thinking and reply.
+      // This is a starting balance for long Hermes sessions on a 16 GB card.
+      // At 65536 (64K), a full cache uses roughly half as much space.
+      // At 262144 (256K), it uses roughly twice as much. Basalt tested 256K
+      // with int8 on an RTX 5090, not a guarantee for this single 5070 Ti.
+      "max-context": 131072,
+
+      // [3C]: Gaming, sleep and load protection
+      // After 1800 seconds (30 minutes) with no requests, try to free VRAM
+      // while keeping the model in RAM for a quick wake on Linux.
+      // Basalt skips sleep if moving GPU data to RAM would leave less than
+      // 8 GiB free. On a 32 GB PC this matters. For a fallback see idle-unload.
+      "idle-sleep": 1800,
+
+      // Before loading an unloaded model, require 12000 MiB of free VRAM.
+      // If a game or ComfyUI leaves less, a load request can get HTTP 503.
+      // This is a check before loading, not a cap. It will not evict a running
+      // model when you start a game. Check actual free VRAM with nvidia-smi.
+      "min-free-vram-mib": 12000,
+
+      // [3D]: Optional sampling, thinking and images
+      // Sampling is how Qwen chooses the next token. Hermes request values win.
+      // The first three examples match Qwen's published defaults.
+      // Lower temperature makes choices more predictable.
+      // "temperature": 1.0,
+      // Keep likely choices covering about 95 percent of the probability.
+      // "top-p": 0.95,
+      // Consider at most the 20 most likely choices.
+      // "top-k": 20,
+      // Filter choices relative to the most likely one. Zero disables this filter.
+      // "min-p": 0.0,
+      // Discourage tokens already used. Zero adds no penalty.
+      // "presence-penalty": 0.0,
+      // Discourage tokens more each time they recur. Zero adds no penalty.
+      // "frequency-penalty": 0.0,
+      // Another repetition control. 1.0 is neutral.
+      // "repetition-penalty": 1.0,
+      // Look back 64 tokens when applying repetition penalties.
+      // "penalty-last-n": 64,
+      // Fix the starting number for random choices when comparing test runs.
+      // "seed": 42,
+
+      // Stop thinking if the same token repeats 256 times in a row.
+      // "thinking-loop-tokens": 256,
+      // Let Basalt save part of the reply budget for the answer after thinking.
+      // "answer-room": "auto",
+      // Enable image input. It borrows GPU memory while processing an image.
+      "vision": "dynamic",
+      // Allow two jobs at once. Leave off for one at a time to save VRAM.
+      // "max-running": 2,
+
+      // ========================================================================
+      // [3F]: TAIL SKIP and other options that can change answers
+      // ========================================================================
+      // BASELINE: all three are OFF. They are not required to run a 16 GB card.
+      // These are trade-offs, not free speed. For research, code and Hermes tools,
+      // compare correctness as well as speed. Test one at a time; see [7].
+
+      // TAIL SKIP | route-tail-skip | disabled unless you remove the comment
+      // Qwen ranks experts for each token. A low-ranked expert outside GPU memory
+      // can be skipped if every item that uses it in the current group ranks it
+      // low enough. Skipping means not copying OR computing that expert.
+      // true lets Basalt choose the last eligible rank (k-1). Lower numeric ranks
+      // can skip more. Do not assume a hard-coded rank from another Qwen build.
+      // Needs the GPU-side expert processing path. Check startup for support.
+      // "route-tail-skip": true,
+
+      // ROUTE PRIOR | changes which experts are chosen
+      // Gives experts already on the GPU a selection bonus. Larger values make
+      // location matter more. Range 0 to 16; 0.5 is the documented bare-flag
+      // setting for this engine. This also needs the GPU-side expert path.
+      // "route-prior": 0.5,
+
+      // RELAXED DRAFTING | changes ordinary sampled replies
+      // A helper guesses words. Normally Qwen verifies those guesses exactly.
+      // Here a guess with probability at least 0.5 can be kept even if a normal
+      // draw would differ. Lower positive thresholds relax verification further.
+      // This does NOT make a hardware-dependent routing change safe for accuracy.
+      // "relaxed-drafting": 0.5,
+
+      // [3G]: Expert placement | how to divide 16 GB VRAM and 32 GB RAM
+      // Auto uses what fits after other GPU allocations. A fixed expert count
+      // that cannot fit may stop startup. Do not copy a FreeToken slot count.
+      // "expert-cache": "auto",
+      // Optional ceiling for the RAM copy of experts, in GiB, not total process
+      // memory. Auto is preferable until you have measured actual RAM pressure.
+      // "resident-budget-gib": 10,
+      // Alternative to resident-experts: map experts from the model file. To test,
+      // first comment out the active resident-experts line in [2A]. Cold runs can
+      // be slower until Linux has cached the file. Restore [2A] after the test.
+      // "mmap-experts": true,
+      // Only for a mapped setup with a static profile: keep CPU experts in normal
+      // RAM rather than repeatedly reading them. Not needed in the active setup.
+      // "resident-cpu-experts": true,
+      // Advanced multi-process sharing only. Requires enough /dev/shm space.
+      // Do not reuse the same backing file for another model.
+      // "shared-expert-arena": "/dev/shm/basalt-qwen4-experts",
+
+      // [3H]: Adaptive swapping | keep frequently used experts close
+      // A profile is a list of experts to preload, not a second set of weights.
+      // The pack guide names this shipped profile. Check the file exists first.
+      // "expert-profile": "data/profiles/qwen4exp-40x256.prof",
+      // Save learned placements for later runs. Use a writable file separate
+      // from the shipped profile. This saves placement, not a trained model.
+      // "expert-profile-save": "qwen4-local.prof",
+      // Minutes between saves if saving is on. Zero saves only on exit.
+      // "expert-profile-save-every": 10,
+      // How often to update placement. 1 means every group of generated tokens
+      // the engine checks together (a window). 0 freezes the initial placement.
+      // "adapt-every": 1,
+      // Normal swap budget per update. Zero disables swaps. Higher can add traffic.
+      // "adapt-swaps": 96,
+      // How much past usage counts after an update. Smaller forgets sooner.
+      // "adapt-decay": 0.85,
+
+      // [3I]: CPU and prompt reading | investigate a slow first token
+      // Prefill means reading the input before generating the answer. Decode
+      // means producing the answer. These are different performance measurements.
+      // Leave both pool settings absent for automatic CPU worker selection.
+      // Manual thread count example only; do not assume eight is best for your CPU.
+      // "pool-workers": 8,
+      // Core policy for sizing the pool, not thread pinning: auto, p-cores or all.
+      // "pool-affinity": "auto",
+      // Read prompts in automatically sized chunks. Try "auto:8192" for a smaller
+      // chunk ceiling if the release supports it. This is NOT the context limit.
+      // "prefill": "auto",
+      // Fraction of streamed prompt expert work handled by the CPU. 0.6 = 60%.
+      // "prefill-cpu-share": 0.6,
+      // Read short additions through decode windows. Zero disables this shortcut.
+      // "short-read": 64,
+      // The main PLE table stays on NVMe via ple-io in [2B]. A small RAM cache
+      // holds frequently used rows. Here is the documented row count, not bytes.
+      // "ple-row-cache": 1048576,
+      // Maximum outstanding table reads. More is not automatically faster.
+      // "ple-inflight": 256,
+
+      // [3J]: Speculative decoding | predict several tokens, then verify
+      // Ordinary drafting is not relaxed drafting. It verifies guesses against
+      // the target model. It does not intentionally approximate the distribution.
+      // A seeded sample can still differ when the sequence of random draws changes.
+      // Standard Qwen4 only. Compare chat and structured output separately.
+      // Comment out the next line to restore the engine default.
+      "spec": 16,
+      // Choose a helper only for a controlled test. dflash2 = block predictions;
+      // mtp = built-in next-token helper; dmtp = combined mode on supported packs.
+      // Leave this absent for pack/build detection. Check startup for actual choice.
+      // "drafter": "dflash2",
+      // Combined dmtp only: projection format. bf16 is an alternative comparison.
+      // "dmtp-weights": "nvfp4",
+      // How many recent cells MTP attends to. Zero uses the whole available window.
+      // "mtp-window": 32768,
+      // Limit MTP's own verification window. 0 follows spec.
+      // "mtp-max-t": 0,
+      // Override the draft token list. "none" scores the full vocabulary instead
+      // of the pack list. Check pack support; this can cost speed and memory.
+      // "draft-vocab": "none",
+      // Reuse matching prompt fragments as guesses. 0 disables this lookup.
+      // "suffix-draft": 3,
+
+      // [3K]: KV cache, concurrency and VRAM sharing
+      // The active INT8 KV cache is in [3B]. To compare cache formats EDIT that
+      // one line, never add another kv key. fp16 uses more memory. nvfp4 uses
+      // less but changes precision. k8v4 and k8v5 are experimental on this model.
+      // Keep 65536 cache cells on GPU; stream the remainder from pinned system RAM.
+      // This is NOT a smaller context. It trades VRAM for RAM and PCIe transfers.
+      // Use 0 for no streaming. Nonzero minimum 20480. Do not combine with k8v4.
+      // "kv-resident": 65536,
+      // true = grow and shrink with actual conversations. "full" preallocates the
+      // whole context for each slot; a token count is a starting floor. Do not
+      // reserve a FreeToken-sized pool here. See max-running in [3D].
+      // "kv-pool": true,
+      // Allow the local /v1/vram interface to lend GPU expert memory between
+      // requests. Not an automatic game detector. It does not unload the model.
+      // "vram-elastic": true,
+      // Size of each lendable block in MiB when elastic mode is enabled.
+      // "vram-segment-mib": 512,
+      // Watchdog: restart a stalled engine after missed progress for this many
+      // seconds. Not a limit on the total reply time. Check logs before raising.
+      // "stall-seconds": 60,
+
+      // [3L]: Prompt checkpoints | reuse earlier parts of the same conversation
+      // A checkpoint is saved calculation work, not a Hermes chat backup.
+      // Number of checkpoints per conversation. Zero rereads from the beginning.
+      // "prompt-cache": 6,
+      // Upper budget in MiB for pinned checkpoint RAM, shared by slots. Actual
+      // allocation can be capped. This competes with other programs on 32 GB.
+      // "checkpoint-pool-mib": 4096,
+      // Also save progress every N new input tokens. 0 disables periodic saves.
+      // "prompt-cache-every": 16384,
+      // Save a checkpoint after a system prompt at least this long. 0 disables it.
+      // "prompt-cache-root": 2048,
+
+      // [3M]: Park conversations in system RAM | optional, not Hermes compression
+      // Parking keeps computed conversation state for switching between chats.
+      // It is separate from model sleep, chat history and the expert cache.
+      // RAM parking is off by default. This example permits up to 1 GiB of pinned
+      // memory. Pinned means Linux cannot freely repurpose it while in use.
+      // "conversation-cache-mib": 1024,
+      // Prepare RAM buffers in advance within that budget. Zero disables preparation.
+      // "conversation-cache-prefault-mib": 256,
+      // Maximum ordinary parked chats within the same memory budget.
+      // "conversation-cache-slots": 2,
+      // Keep this many MiB of physical RAM free when deciding whether to park.
+      // "conversation-cache-min-free-mib": 4096,
+      // Skip parking short conversations below this number of tokens.
+      // "conversation-cache-min-tokens": 8192,
+      // Release an idle chat's GPU cells after this many seconds. If neither tier
+      // can keep its state it is dropped, not saved. Zero leaves this timer off.
+      // "conversation-idle-seconds": 600,
+      // lru evicts the least recently used chat. value favours useful work per MiB.
+      // "conversation-cache-eviction": "lru",
+
+      // [3N]: Disk cache | leave OFF if your NVMe is short on space
+      // Disk parking can store private conversation state. Use a private local
+      // directory, check available space and consider SSD writes before enabling.
+      // Example 2 GiB budget. Zero disables disk caching.
+      // "conversation-cache-disk-mib": 2048,
+      // RAM budget in MiB for pending disk writes, not extra disk capacity.
+      // "conversation-cache-disk-queue-mib": 512,
+      // Only send conversations at least this long to the disk tier.
+      // "conversation-cache-disk-min-tokens": 16384,
+      // Choose an existing private writable directory before use.
+      // "conversation-cache-dir": "/home/Architect/AI/Basalt/chat-cache",
+
+      // [3O]: Thinking, language and visual input
+      // At the thinking limit, use the model's wrap-up sentence if it fits.
+      // "bare" closes thinking without the extra sentence.
+      // "reasoning-wrap-up": "model",
+      // Stop reasoning after this many completed fenced code blocks. Zero is off.
+      // May interrupt legitimate coding tasks; only try for repeated code loops.
+      // "thinking-max-codeblocks": 8,
+      // Reduce unexpected script changes. Leave absent for multilingual research.
+      // "script-filter": "auto",
+      // With dynamic vision in [3D], reuse image representations if supported.
+      // "media-cache": true,
+      // Upper token budget for video frames. Requires vision and compatible FFmpeg.
+      // This lets Qwen READ a video. It does not generate video like ComfyUI.
+      // "video-max-tokens": 12288,
+      // External CPU or dedicated-GPU vision only, NOT dynamic. Check the path.
+      // "vision-exe": "bin/basalt-vision",
+
+      // [3P]: Diagnostics | enable briefly, then restore normal settings
+      // For slow replies check request-lines in [1B] first. Avoid sharing
+      // unredacted traces or logs. Instrumentation can affect measurements.
+      // Report time to first token, decoding phases and expert swap traffic.
+      // "decode-timing": true,
+      // Show where CPU threads wait during generation.
+      // "wait-stats": true,
+      // GPU stage times per request. Turn OFF for speed comparisons.
+      // "profile": true,
+      // Warn when a generation pause exceeds this many milliseconds.
+      // "gap-warnings": 50,
+      // Keep a rolling trace in RAM, in seconds. Maximum 60. Dump via POST /v1/trace.
+      // "trace-ring": 10,
+      // Directory for trace dumps. Use a private writable folder.
+      // "trace-dir": "basalt-traces",
+      // With tracing enabled, write a dump for long pauses. Can consume disk space.
+      // "trace-gap-ms": 1000,
+      // Log how many guesses each drafting window accepts. Remove after testing.
+      // "draft-log": "qwen4-drafts.log",
+      // Use fixed choices in place of some timing-based decisions for benchmarks.
+      // Not a promise of identical answers for different requests or hardware.
+      // "reproducible": true,
+
+      // [3Q]: Special-purpose settings | reference only, not starter tweaks
+      // RoPE encodes token positions. At 128K you are within Qwen4's native
+      // range. Leave rope-scaling, rope-scale, rope-freq-base, rope-freq-scale
+      // and yarn-* alone. Changing them can affect even short prompts.
+      // turn-token and tail-role-token are tokenizer IDs for checkpointing.
+      // Keep the pack's IDs. Do not copy numbers from a different model.
+      // control-vector, control-vector-scaled, control-vector-layer-range,
+      // cvec-mode and cvec-dir steer internal activations using extra files.
+      // No compatible vector was supplied. They are not speed settings.
+      // gpu-mode, gpu-share, peer-* and pool-spread are for multiple cards
+      // or replicas. Do not add a GPU mode to this one-card profile.
+
+      // LOOP GUARD: stop thinking after 8192 tokens and move on to the answer.
+      // Applies unless a request sets its own budget. Raise it (e.g. 16384) if
+      // hard tasks get cut short. The repeated-token guard is on by default.
+      "reasoning-budget-tokens": 8192,
+
+      // [3E]: Reply length (active)
+      // If Hermes asks for a reply longer than the space remaining,
+      // reduce the reply limit instead of rejecting the request. This does not
+      // shorten an input that is already too long.
+      "fit-max-tokens": true
+    },
+
+    {
+      // [3R]:  Gemma 4 26B A4B (routed experts, vision)
+      // All entries share this server; a request's model field picks one.
+      // One is loaded at a time on this single 16 GB card (max-loaded-models
+      // defaults to 1). Switching unloads one pack and loads the other.
+      // This is the official 26B A4B pack: NVFP4 experts, FP8 attention and MLP.
+      "model": "models/Gemma-4-26B-A4B-it-NVFP4-F8.basalt",
+
+      "alias": "gemma4-26b-a4b",
+
+      "gpu": "0",
+
+      // Gemma 4 takes fp16 or fp8 KV only (no int8). fp8 halves the
+      // full-attention layers' cache like int8 does for Qwen above;
+      // the sliding-window layers keep a fixed ring either way.
+      "kv": "fp8",
+
+      "max-context": 131072,
+
+      "idle-sleep": 1800,
+
+      "min-free-vram-mib": 12000,
+
+      "vision": "dynamic",
+
+      // LOOP GUARD: stop thinking after 8192 tokens and move on to the answer.
+      // Applies unless a request sets its own budget. Raise it (e.g. 16384) if
+      // hard tasks get cut short.
+      "reasoning-budget-tokens": 8192,
+
+      "fit-max-tokens": true
+    },
+
+    {
+      // [3S]:  Qwen4-35B-A3B Unbound (uncensored Qwen4, routed experts, vision)
+      // Same architecture and pack layout as [3A], so it uses the same settings.
+      // It also takes resident-experts and ple-io from the engine block.
+      // This model answers harmful requests without refusing. Take care when
+      // giving it Hermes tools that can change files or run commands.
+      "model": "models/Qwen4-35B-A3B-Unbound-NVFP4.basalt",
+
+      "alias": "qwen4-35b-unbound",
+
+      "gpu": "0",
+
+      // int8 is the value the Basalt guide recommends for this architecture.
+      "kv": "int8",
+
+      "max-context": 131072,
+
+      "idle-sleep": 1800,
+
+      "min-free-vram-mib": 12000,
+
+      "vision": "dynamic",
+
+      // LOOP GUARD: stop thinking after 8192 tokens and move on to the answer.
+      // Applies unless a request sets its own budget. Raise it (e.g. 16384) if
+      // hard tasks get cut short. The repeated-token guard is on by default.
+      "reasoning-budget-tokens": 8192,
+
+      // Wider draft checking, same as [3A]. Needs one GPU and one slot.
+      // Remove this line to return to the default of 8.
+      "spec": 16,
+
+      "fit-max-tokens": true
+    },
+
+    {
+      // [3T]:  Inkling 2 Mini (routed experts, images but no video)
+      // Experts that do not fit in VRAM are placed in system RAM automatically.
+      // Drafting (DSpark) is on by default, so there is no spec line here.
+      "model": "models/Inkling-2-Mini-NVFP4-MX8.basalt",
+
+      "alias": "inkling-2-mini",
+
+      "gpu": "0",
+
+      // Accepts fp16, int8, fp8 or nvfp4. int8 measured closer to the original
+      // model than fp8, for 18 KiB per token of context instead of 16.
+      "kv": "int8",
+
+      // For more speed in shorter chats, try 65536.
+      "max-context": 131072,
+
+      "idle-sleep": 1800,
+
+      "min-free-vram-mib": 12000,
+
+      "vision": "dynamic",
+
+      // Thinking defaults to high. Uncomment for quicker replies.
+      // "reasoning-effort": "medium",
+
+      // LOOP GUARD: stop thinking after 8192 tokens and move on to the answer.
+      // Applies unless a request sets its own budget. Raise it (e.g. 16384) if
+      // hard tasks get cut short.
+      "reasoning-budget-tokens": 8192,
+
+      "fit-max-tokens": true
+    },
+
+    {
+      // [3U]:  Muse Glimmer 1.5 30B Unbound, STQ-3.00bpw (images and video)
+      // Needs Basalt 0.11.0 or newer. Older versions refuse this file.
+      // This is a dense model: it has no experts to move into system RAM, so
+      // all of its layers must fit in VRAM. This smaller STQ pack does that.
+      // It answers harmful requests without refusing, like [3S].
+      "model": "models/Muse-Glimmer-1.5-30B-Unbound-STQ-3.00bpw-Attn3.50.basalt",
+
+      "alias": "muse-glimmer-30b-unbound",
+
+      "gpu": "0",
+
+      // The Basalt guide prefers int8 over nvfp4 for STQ packs, for quality.
+      "kv": "int8",
+
+      // If Muse runs out of memory while loading, try 65536 first.
+      "max-context": 131072,
+
+      // Drafting on, using the DFlash 2 drafter inside the pack. 0 turns it off.
+      "spec": 16,
+
+      // Keep 300 MiB of VRAM spare, as in the Basalt guide's example.
+      "vram-reserve-mib": 300,
+
+      "idle-sleep": 1800,
+
+      // Needs most of the card. Close games and ComfyUI first.
+      "min-free-vram-mib": 14000,
+
+      "vision": "dynamic",
+
+      // LOOP GUARD: stop thinking after 8192 tokens and move on to the answer.
+      // Applies unless a request sets its own budget. Raise it (e.g. 16384) if
+      // hard tasks get cut short.
+      "reasoning-budget-tokens": 8192,
+
+      "fit-max-tokens": true
+    }
+  ]
+}
+
+// ========================================================================
+// [4]: Check and start  |  Run commands in a Linux terminal, not in Hermes.
+// ========================================================================
+// Expected layout inside your Basalt folder:
+//   basalt_config.json
+//   bin/basalt
+//   models/Qwen4-35B-A3B-NVFP4.basalt
+//   models/Gemma-4-26B-A4B-it-NVFP4-F8.basalt
+//   models/Qwen4-35B-A3B-Unbound-NVFP4.basalt
+//   models/Inkling-2-Mini-NVFP4-MX8.basalt
+//   models/Muse-Glimmer-1.5-30B-Unbound-STQ-3.00bpw-Attn3.50.basalt
+//
+// Open a terminal in that folder. Copy only the command, not the comment marks.
+// If restarting, stop your previous Basalt server first with Ctrl+C in its
+// terminal. Run one command at a time. Resolve errors before continuing.
+// 1. Check the settings:     bin/basalt config check basalt_config.json
+// 2. Check the PC and pack:  bin/basalt doctor --config basalt_config.json
+// 3. Start the server:       bin/basalt serve --config basalt_config.json
+// Leave that terminal open. Wait until Basalt is ready before testing.
+//
+// [5]: Test without Hermes  |  Use a second terminal on the same computer.
+// A. Does the API list the models? Look for the five names on the card.
+// curl -sS http://127.0.0.1:1919/v1/models
+//
+// B. Can it generate text? Copy the entire next line as one command.
+// This sends a real request. It can wake the model, so close games first.
+// curl -sS http://127.0.0.1:1919/v1/chat/completions -H 'Content-Type: application/json' -d '{"model":"qwen4-35b","messages":[{"role":"user","content":"Reply with just the word Ready."}],"max_tokens":256,"stream":false}'
+// Look for a reply under choices, then message, then content. The exact wording
+// can vary. If the reply was cut short, check whether thinking used the budget.
+//
+// [6]: Fix common problems  |  Start with the symptom you see.
+// Config error after editing: restore your backup or undo the last change.
+// Check quotation marks and commas. Never add a second copy of a setting
+// in the same block. Repeat [4] after correcting the file.
+//
+// Model not found: compare the filenames in [4] with the output of:
+// ls -lh models/
+//
+// Address already in use: check which program is listening on port 1919.
+// ss -ltnp 'sport = :1919'
+// If it is your old Basalt server, stop it in its original terminal.
+// Do not stop an unfamiliar process or change the port to bypass the conflict.
+//
+// Connection refused: read the startup terminal for errors and repeat test A in [5]
+// once the server is ready. A browser tab alone does not prove generation works.
+//
+// HTTP 503 during loading: check free GPU memory before changing any limits.
+// nvidia-smi --query-gpu=memory.free --format=csv
+// Below 12000 MiB (14000 for Muse)? Close GPU-heavy apps and check again.
+// Above that?
+// Read the server error rather than assuming every 503 is a memory problem.
+//
+// Tests work but Hermes fails: compare BOTH fields with the connection card.
+// Use /v1 in Hermes, not /v1/models or /v1/chat/completions. This assumes
+// Hermes runs directly on the same host, not inside a separate container.
+//
+// [7]: Compare Tail Skip without changing your everyday file
+// Run from the Basalt folder. Keep both files together so models/ resolves.
+// 1. Start the unchanged file using [4]. Record the release, free VRAM,
+//    exact prompts, sampling parameters, context size and startup messages.
+// 2. Run a warm-up, then repeat three representative requests several times:
+//    a factual question with a known answer, a coding task with a test, and
+//    a harmless mock tool request. Do not execute real tool actions.
+//    Compare time until output starts, generation tokens/sec and correctness.
+// 3. Stop the server. Make a separate test file, keeping any earlier test:
+//    cp -i basalt_config.json basalt_tail_test.json
+// 4. In the TEST copy only, search for route-tail-skip. Remove the leading
+//    // and one space on the setting line. Keep true and its trailing comma.
+//    Leave route-prior and relaxed-drafting commented. Save the test copy.
+// 5. Check and start the test copy, one command at a time:
+//    bin/basalt config check basalt_tail_test.json
+//    bin/basalt doctor --config basalt_tail_test.json
+//    bin/basalt serve --config basalt_tail_test.json
+// 6. Look for the startup warning naming the enabled lossy option. If the
+//    binary rejects or ignores it, do not count this as a Tail Skip run.
+//    Repeat the same workload in the same order, including the warm-up.
+//    Compare typical times, not just the fastest sample. Reject speedups
+//    that cause unacceptable answer or tool errors. No speedup is promised.
+// 7. Roll back: stop the test server with Ctrl+C and start the original:
+//    bin/basalt serve --config basalt_config.json
+//    Check any wrapper for extra flags. Never run both servers on port 1919.
+//
+// [8]: Scope and official references
+// This is a single-GPU serving guide, not a list of every binary flag.
+// Mock servers, fault injection, CLI-only benchmark flags, credentials and
+// model-specific flags for other architectures are intentionally excluded.
+// The schema checks names and types, not memory fit or every combination.
+// Your installed release may differ from main. Its config check and startup
+// logs take priority. In particular, the general table and the Qwen4 model
+// guide disagree on expert count/rank: use true, not a guessed numeric rank.
+// The drafter may also vary by release and pack; no choice is forced here.
+//
+// Official references:
+// https://github.com/jesdga95/basalt/blob/main/docs/configuration/index.md
+// https://github.com/jesdga95/basalt/blob/main/docs/models/qwen4-35b-a3b.md
+// https://github.com/jesdga95/basalt/blob/main/docs/running.md
+// https://github.com/jesdga95/basalt/blob/main/docs/configuration/config-check.md
+// https://github.com/jesdga95/basalt/blob/main/docs/configuration/adaptive.md
+// https://github.com/jesdga95/basalt/blob/main/docs/configuration/sampling.md
+// https://github.com/jesdga95/basalt/blob/main/docs/configuration/diagnostics.md
+// https://github.com/jesdga95/basalt/blob/main/docs/precision/qwen38-flash-next.md
+// https://github.com/jesdga95/basalt/blob/main/data/flags.toml
+// https://raw.githubusercontent.com/jesdga95/basalt/main/docs/configuration/basalt_config.schema.json
