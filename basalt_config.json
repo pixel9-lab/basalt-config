@@ -226,13 +226,6 @@
       // Hermes uses this short name, not the filename. Change it in both places.
       "alias": "qwen4-35b",
 
-      // PREFILL TEST: read prompts 8192 tokens at a time instead of "auto".
-      // This is NOT the context limit. In a test on a similar PC it read long
-      // prompts faster and held fewer experts in system RAM. The token table
-      // stays on the NVMe drive (ple-io direct in [2B]); "ram" needs too much
-      // memory here. To undo, delete the prefill line.
-      "prefill": 8192,
-
       // The first card is numbered 0. This selects your single RTX 5070 Ti.
       "gpu": "0",
 
@@ -572,13 +565,6 @@
       "model": "models/Qwen4-35B-A3B-Unbound-NVFP4.basalt",
 
       "alias": "qwen4-35b-unbound",
-
-      // PREFILL TEST: read prompts 8192 tokens at a time instead of "auto".
-      // This is NOT the context limit. In a test on a similar PC it read long
-      // prompts faster and held fewer experts in system RAM. The token table
-      // stays on the NVMe drive (ple-io direct in [2B]); "ram" needs too much
-      // memory here. To undo, delete the prefill line.
-      "prefill": 8192,
 
       "gpu": "0",
 
